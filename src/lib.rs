@@ -15,5 +15,6 @@
 extern crate std;
 
 mod error;
+mod normalize;
 
 pub use error::Error;
