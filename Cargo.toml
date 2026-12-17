@@ -1,0 +1,16 @@
+[package]
+name = "bharat"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Zero-dependency, no_std validation and formatting for Indian identifiers (PAN, GSTIN, Aadhaar, IFSC) and lakh/crore numbers"
+license = "MIT OR Apache-2.0"
+keywords = ["india", "gstin", "pan", "aadhaar", "ifsc"]
+categories = ["no-std", "parsing", "value-formatting"]
+exclude = ["idocs/"]
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
