@@ -5,7 +5,7 @@ use core::fmt;
 /// Why input is not well-formed indentifier
 ///
 /// New variants can be added in future minor releas, so match on this enum
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Error {
     /// Wrong Length of the input
