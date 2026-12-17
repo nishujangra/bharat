@@ -9,5 +9,11 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-#[cfg(feature = "std")]
+// Tests always need std (the test harness and `to_string`), even with
+// `--no-default-features`.
+#[cfg(any(feature = "std", test))]
 extern crate std;
+
+mod error;
+
+pub use error::Error;
