@@ -28,14 +28,13 @@ pub enum Error {
     InvalidHolderType(char),
 }
 
-
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::InvalidLength {expected, found} => {
+            Error::InvalidLength { expected, found } => {
                 write!(f, "expected {expected} characters, but found {found}")
             }
-            Error::InvalidChar {pos, found} => {
+            Error::InvalidChar { pos, found } => {
                 write!(f, "invalid character {found:?} at position {pos}")
             }
             Error::InvalidHolderType(c) => write!(f, "unknown PAN holder type {c:?}"),
@@ -44,3 +43,37 @@ impl fmt::Display for Error {
 }
 
 impl core::error::Error for Error {}
+
+// TESTS
+#[cfg(test)]
+mod tests {
+    use super::Error;
+    use std::string::ToString;
+
+    #[test]
+    fn display_invalid_length() {
+        let e = Error::InvalidLength {
+            expected: 10,
+            found: 9,
+        };
+        assert_eq!(e.to_string(), "expected 10 characters, but found 9");
+    }
+
+    #[test]
+    fn display_invalid_char() {
+        let e = Error::InvalidChar { pos: 3, found: 'x' };
+        assert_eq!(e.to_string(), "invalid character 'x' at position 3");
+    }
+
+    #[test]
+    fn display_invalid_holder_type() {
+        let e = Error::InvalidHolderType('X');
+        assert_eq!(e.to_string(), "unknown PAN holder type 'X'");
+    }
+
+    #[test]
+    fn implements_std_error() {
+        fn assert_error<E: core::error::Error>() {}
+        assert_error::<Error>();
+    }
+}
