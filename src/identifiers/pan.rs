@@ -138,6 +138,16 @@ impl Pan {
         let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
         Self::parse(cleaned)
     }
+
+    /// Get the PAN Holder Type
+    pub fn holder_type(&self) -> HolderType { 
+        HolderType::from_code(self.0[3]).unwrap() 
+    }
+
+    /// Get the PAN Holder Name Initial
+    pub fn name_initial(&self) -> char { 
+        self.0[4] as char 
+    }
 }
 
 #[cfg(test)]
