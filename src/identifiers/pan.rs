@@ -1,4 +1,4 @@
-use core::{borrow::Borrow, hash::{Hash, Hasher}, str::FromStr};
+use core::{borrow::Borrow, fmt, hash::{Hash, Hasher}, str::FromStr};
 
 use crate::{Error, normalize::normalize};
 
@@ -170,6 +170,22 @@ impl FromStr for Pan {
 /// on a `HashMap<Pan, _>`.
 impl Borrow<str> for Pan {
     fn borrow(&self) -> &str { 
+        self.as_str() 
+    } 
+}
+
+/// Prints the plain PAN, e.g. `ABCPE1234F`.
+impl fmt::Display for Pan {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // `pad` (not `write_str`) so width and alignment work: `{:>12}`.
+        f.pad(self.as_str())
+    }
+}
+
+/// Lets a `Pan` be passed to functions that take `impl AsRef<str>`.
+/// Same as [`Pan::as_str`].
+impl AsRef<str> for Pan {
+    fn as_ref(&self) -> &str { 
         self.as_str() 
     } 
 }
