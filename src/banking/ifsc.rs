@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::{Error, normalize::normalize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Ifsc([u8; 11]);
@@ -28,11 +28,15 @@ pub fn parse(s: &str) -> Result<Self, Error> {
     }
 
     pub fn parse_lenient(s: &str) -> Result<Self, Error> {
-
+        let buff: [u8; 11] = normalize(s)?;
+        let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
+        Self::parse(cleaned)
     }
+    
     pub fn as_str(&self) -> &str {
 
     }
+
     pub fn bank_code(&self) -> &str   { 
         &self.as_str()[0..4] 
     }
