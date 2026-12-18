@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::{Error, normalize::normalize};
 
 /// This is enum for the HolderType value in PAN Card Number
 ///
@@ -130,6 +130,13 @@ impl Pan {
         }
 
         Ok(Pan(b.try_into().unwrap()))
+    }
+
+    /// Leniently parse PAN
+    fn parse_lenient(s: &str) -> Result<Self, Error> {
+        let buff: [u8; 10] = normalize(s).unwrap();
+        let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
+        Self::parse(cleaned)
     }
 }
 
