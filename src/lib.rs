@@ -15,8 +15,8 @@
 extern crate std;
 
 mod error;
-mod normalize;
 mod identifiers;
+mod normalize;
 
 pub use error::Error;
-pub use identifiers::pan::{Pan, HolderType};
+pub use identifiers::pan::{HolderType, Pan};

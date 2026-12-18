@@ -1,6 +1,5 @@
 use crate::Error;
 
-
 /// This is enum for the HolderType value in PAN Card Number
 ///
 /// The 4th character of a PAN says what kind of holder it belongs to.
@@ -46,7 +45,7 @@ impl HolderType {
             b'L' => Some(HolderType::LocalAuthority),
             b'J' => Some(HolderType::ArtificialJuridical),
             b'G' => Some(HolderType::Government),
-            _ => None
+            _ => None,
         }
     }
 
@@ -68,10 +67,6 @@ impl HolderType {
     }
 }
 
-
-
-
-
 /// A well-formed PAN (Permanent Account Number).
 ///
 /// A PAN has 10 characters in the pattern `AAAAA9999A`: five letters, four
@@ -81,8 +76,7 @@ impl HolderType {
 /// mean the PAN was issued or is active: only the Income Tax Department can
 /// confirm that. PAN has no public check digit, so only the format is checked.
 #[allow(dead_code)]
-pub struct Pan([u8;10]);
-
+pub struct Pan([u8; 10]);
 
 impl Pan {
     /// Parses a PAN in its exact form: 10 uppercase characters, no spaces.
@@ -105,7 +99,10 @@ impl Pan {
         let b = s.as_bytes();
 
         if b.len() != 10 {
-            return Err(Error::InvalidLength { expected: 10, found: b.len() });
+            return Err(Error::InvalidLength {
+                expected: 10,
+                found: b.len(),
+            });
         }
 
         for idx in 0..10 {
@@ -135,9 +132,6 @@ impl Pan {
     }
 }
 
-
-
-
 #[cfg(test)]
 mod tests {
     use super::{HolderType, Pan};
@@ -161,7 +155,11 @@ mod tests {
     #[test]
     fn only_the_ten_codes_are_known() {
         for b in 0..=u8::MAX {
-            assert_eq!(HolderType::from_code(b).is_some(), CODES.contains(&b), "byte {b}");
+            assert_eq!(
+                HolderType::from_code(b).is_some(),
+                CODES.contains(&b),
+                "byte {b}"
+            );
         }
     }
 
@@ -230,11 +228,17 @@ mod tests {
     fn wrong_length() {
         assert_eq!(
             parse_err("ABCPE1234"),
-            Some(Error::InvalidLength { expected: 10, found: 9 })
+            Some(Error::InvalidLength {
+                expected: 10,
+                found: 9
+            })
         );
         assert_eq!(
             parse_err(""),
-            Some(Error::InvalidLength { expected: 10, found: 0 })
+            Some(Error::InvalidLength {
+                expected: 10,
+                found: 0
+            })
         );
     }
 
@@ -251,12 +255,17 @@ mod tests {
         // 10 bytes, so it passes the length check and fails on the char.
         assert_eq!(
             parse_err("ABCPE१2F"),
-            Some(Error::InvalidChar { pos: 5, found: '१' })
+            Some(Error::InvalidChar {
+                pos: 5, found: '१'
+            })
         );
         // 10 characters but 11 bytes: rejected on length.
         assert_eq!(
             parse_err("ABCPEé234F"),
-            Some(Error::InvalidLength { expected: 10, found: 11 })
+            Some(Error::InvalidLength {
+                expected: 10,
+                found: 11
+            })
         );
     }
 }
