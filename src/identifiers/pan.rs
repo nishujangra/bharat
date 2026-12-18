@@ -77,7 +77,7 @@ impl HolderType {
 /// Holding a `Pan` means the input passed the format checks. It does **not**
 /// mean the PAN was issued or is active: only the Income Tax Department can
 /// confirm that. PAN has no public check digit, so only the format is checked.
-#[allow(dead_code)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Pan([u8; 10]);
 
 impl Pan {
@@ -162,7 +162,16 @@ impl FromStr for Pan {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Error> {
-        Pan::parse(s)
+        Self::parse(s)
+    }
+}
+
+/// Same as [`Pan::parse`] (strict), so `Pan::try_from("ABCPE1234F")` works.
+impl TryFrom<&str> for Pan {
+    type Error = Error;
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        Self::parse(s)
     }
 }
 
