@@ -1,20 +1,39 @@
 use crate::Error;
 
+
+/// This is enum for the HolderType value in PAN Card Number
+///
+/// The 4th character of a PAN says what kind of holder it belongs to.
+/// For example, in `ABCPE1234F` the 4th character is `P`, an individual.
 #[non_exhaustive]
 pub enum HolderType {
-    Individual,            // P
-    Company,               // C
-    Huf,                   // H
-    Firm,                  // F  (also LLP)
-    AssociationOfPersons,  // A
-    Trust,                 // T
-    BodyOfIndividuals,     // B
-    LocalAuthority,        // L
-    ArtificialJuridical,   // J
-    Government,            // G
+    /// `P`: an individual person.
+    Individual,
+    /// `C`: a company.
+    Company,
+    /// `H`: a Hindu Undivided Family (HUF).
+    Huf,
+    /// `F`: a firm or Limited Liability Partnership (LLP).
+    Firm,
+    /// `A`: an Association of Persons (AOP).
+    AssociationOfPersons,
+    /// `T`: a trust.
+    Trust,
+    /// `B`: a Body of Individuals (BOI).
+    BodyOfIndividuals,
+    /// `L`: a local authority.
+    LocalAuthority,
+    /// `J`: an artificial juridical person.
+    ArtificialJuridical,
+    /// `G`: a government agency.
+    Government,
 }
 
 impl HolderType {
+    /// Returns the holder type for a 4th-character code in PAN number, or `None` if the
+    /// code is not one of `P C H F A T B L J G`.
+    ///
+    /// Codes are uppercase only: `b'p'` gives `None`.
     pub const fn from_code(ch: u8) -> Option<Self> {
         match ch {
             b'P' => Some(HolderType::Individual),
@@ -31,6 +50,8 @@ impl HolderType {
         }
     }
 
+    /// Returns the 4th-character code in PAN Number for this holder type, e.g. `'P'` for
+    /// [`HolderType::Individual`]. The reverse of [`HolderType::from_code`].
     pub const fn code(self) -> char {
         match self {
             HolderType::Individual => 'P',
