@@ -1,4 +1,9 @@
-use core::{fmt, str::FromStr};
+use core::{
+    borrow::Borrow,
+    fmt,
+    hash::{Hash, Hasher},
+    str::FromStr,
+};
 
 use crate::{Error, normalize::normalize};
 
@@ -117,5 +122,23 @@ impl fmt::Display for Ifsc {
 impl AsRef<str> for Ifsc {
     fn as_ref(&self) -> &str {
         self.as_str()
+    }
+}
+
+/// Lets an `Ifsc` be looked up by a plain `&str`, e.g. `map.get("ABCD0123456")`
+/// on a `HashMap<Ifsc, _>`.
+impl Borrow<str> for Ifsc {
+    fn borrow(&self) -> &str {
+        self.as_str()
+    }
+}
+
+/// Hashes an `Ifsc` exactly like its `&str` form.
+///
+/// Written by hand on purpose: a derived `Hash` would hash the bytes
+/// differently from `str`, and lookups by `&str` would silently fail.
+impl Hash for Ifsc {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.as_str().hash(h)
     }
 }
