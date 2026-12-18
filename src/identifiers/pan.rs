@@ -303,4 +303,43 @@ mod tests {
         );
     }
 
+    #[test]
+    fn lenient_accepts_lowercase() {
+        assert!(Pan::parse_lenient("abcpe1234f").is_ok());
+    }
+
+    #[test]
+    fn lenient_accepts_spaces_and_hyphens() {
+        assert!(Pan::parse_lenient(" ABCPE 1234F ").is_ok());
+        assert!(Pan::parse_lenient("ABCPE-1234-F").is_ok());
+    }
+
+    #[test]
+    fn lenient_still_rejects_bad_holder_type() {
+        assert_eq!(
+            Pan::parse_lenient("abcxe1234f").err(),
+            Some(Error::InvalidHolderType('X'))
+        );
+    }
+
+    #[test]
+    fn holder_type_is_individual() {
+        let pan = Pan::parse("ABCPE1234F").unwrap();
+        assert!(matches!(pan.holder_type(), HolderType::Individual));
+    }
+
+    #[test]
+    fn name_initial_is_fifth_char() {
+        let pan = Pan::parse("ABCPE1234F").unwrap();
+        assert_eq!(pan.name_initial(), 'E');
+    }
+
+    #[test]
+    fn from_str_works() {
+        assert!("ABCPE1234F".parse::<Pan>().is_ok());
+        assert_eq!(
+            "abcpe1234f".parse::<Pan>().err(),
+            Some(Error::InvalidChar { pos: 0, found: 'a' })
+        );
+    }
 }
