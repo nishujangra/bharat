@@ -6,7 +6,7 @@ use crate::{Error, normalize::normalize};
 pub struct Ifsc([u8; 11]);
 
 impl Ifsc {
-pub fn parse(s: &str) -> Result<Self, Error> {
+    pub fn parse(s: &str) -> Result<Self, Error> {
         let b = s.as_bytes();
         if b.len() != 11 { 
             return Err(Error::InvalidLength { expected: 11, found: b.len() }); 
