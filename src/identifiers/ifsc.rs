@@ -1,3 +1,5 @@
+use core::str::FromStr;
+
 use crate::{Error, normalize::normalize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -44,5 +46,25 @@ pub fn parse(s: &str) -> Result<Self, Error> {
     
     pub fn branch_code(&self) -> &str { 
         &self.as_str()[5..11] 
+    }
+}
+
+
+
+impl FromStr for Ifsc {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self, Error> {
+        Self::parse(s)
+    }
+}
+
+
+
+impl TryFrom<&str> for Ifsc {
+    type Error = Error;
+
+    fn try_from(s: &str) -> Result<Self, Error> {
+        Self::parse(s)
     }
 }
