@@ -19,5 +19,5 @@ mod identifiers;
 mod normalize;
 
 pub use error::Error;
-pub use identifiers::pan::{HolderType, Pan};
 pub use identifiers::ifsc::Ifsc;
+pub use identifiers::pan::{HolderType, Pan};

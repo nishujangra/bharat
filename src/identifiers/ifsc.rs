@@ -30,14 +30,17 @@ impl Ifsc {
     ///   position 4.
     pub fn parse(s: &str) -> Result<Self, Error> {
         let b = s.as_bytes();
-        if b.len() != 11 { 
-            return Err(Error::InvalidLength { expected: 11, found: b.len() }); 
+        if b.len() != 11 {
+            return Err(Error::InvalidLength {
+                expected: 11,
+                found: b.len(),
+            });
         }
 
         for (idx, byte) in b.iter().enumerate() {
             let ok = match idx {
-                0..=3  => byte.is_ascii_uppercase(),
-                4      => *byte == b'0',
+                0..=3 => byte.is_ascii_uppercase(),
+                4 => *byte == b'0',
                 _ => byte.is_ascii_uppercase() || byte.is_ascii_digit(), // as rest are 5..=10
             };
 
@@ -67,25 +70,22 @@ impl Ifsc {
         let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
         Self::parse(cleaned)
     }
-    
+
     /// Returns the IFSC as a string slice, e.g. `"ABCD0123456"`.
     pub fn as_str(&self) -> &str {
         core::str::from_utf8(&self.0).expect("IFSC holds only ASCII")
     }
 
     /// Returns the 4-letter bank code, e.g. `"ABCD"` for `ABCD0123456`.
-    pub fn bank_code(&self) -> &str   { 
-        &self.as_str()[0..4] 
+    pub fn bank_code(&self) -> &str {
+        &self.as_str()[0..4]
     }
-    
-    
+
     /// Returns the 6-character branch code, e.g. `"123456"` for `ABCD0123456`.
-    pub fn branch_code(&self) -> &str { 
-        &self.as_str()[5..11] 
+    pub fn branch_code(&self) -> &str {
+        &self.as_str()[5..11]
     }
 }
-
-
 
 /// Same as [`Ifsc::parse`] (strict), so `"ABCD0123456".parse::<Ifsc>()` works.
 impl FromStr for Ifsc {
@@ -96,8 +96,6 @@ impl FromStr for Ifsc {
     }
 }
 
-
-
 /// Same as [`Ifsc::parse`] (strict), so `Ifsc::try_from("ABCD0123456")` works.
 impl TryFrom<&str> for Ifsc {
     type Error = Error;
@@ -106,8 +104,6 @@ impl TryFrom<&str> for Ifsc {
         Self::parse(s)
     }
 }
-
-
 
 /// Prints the plain IFSC, e.g. `ABCD0123456`.
 impl fmt::Display for Ifsc {
