@@ -14,6 +14,7 @@
 #[cfg(any(feature = "std", test))]
 extern crate std;
 
+mod banking;
 mod error;
 mod identifiers;
 mod normalize;
