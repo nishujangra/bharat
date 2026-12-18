@@ -22,6 +22,13 @@ pub struct Ifsc([u8; 11]);
 impl Ifsc {
     /// Parses an IFSC in its exact form: 11 uppercase characters, no spaces.
     ///
+    /// ```
+    /// use bharat::{Error, Ifsc};
+    ///
+    /// assert!(Ifsc::parse("ABCD0123456").is_ok());
+    /// assert_eq!(Ifsc::parse("ABCD1123456").err(), Some(Error::InvalidChar { pos: 4, found: '1' }));
+    /// ```
+    ///
     /// # Errors
     ///
     /// - [`Error::InvalidLength`] if the input is not 11 bytes long.
@@ -60,6 +67,13 @@ impl Ifsc {
     /// Cleaning trims the ends, removes spaces and hyphens, and uppercases
     /// letters. It only fixes how the IFSC is written: a wrong IFSC still fails.
     ///
+    /// ```
+    /// use bharat::Ifsc;
+    ///
+    /// let ifsc = Ifsc::parse_lenient(" abcd-0123 456 ").unwrap();
+    /// assert_eq!(ifsc.as_str(), "ABCD0123456");
+    /// ```
+    ///
     /// # Errors
     ///
     /// - [`Error::InvalidLength`] if the cleaned input is not 11 characters.
@@ -72,16 +86,37 @@ impl Ifsc {
     }
 
     /// Returns the IFSC as a string slice, e.g. `"ABCD0123456"`.
+    ///
+    /// ```
+    /// use bharat::Ifsc;
+    ///
+    /// let ifsc = Ifsc::parse("ABCD0123456").unwrap();
+    /// assert_eq!(ifsc.as_str(), "ABCD0123456");
+    /// ```
     pub fn as_str(&self) -> &str {
         core::str::from_utf8(&self.0).expect("IFSC holds only ASCII")
     }
 
     /// Returns the 4-letter bank code, e.g. `"ABCD"` for `ABCD0123456`.
+    ///
+    /// ```
+    /// use bharat::Ifsc;
+    ///
+    /// let ifsc = Ifsc::parse("ABCD0123456").unwrap();
+    /// assert_eq!(ifsc.bank_code(), "ABCD");
+    /// ```
     pub fn bank_code(&self) -> &str {
         &self.as_str()[0..4]
     }
 
     /// Returns the 6-character branch code, e.g. `"123456"` for `ABCD0123456`.
+    ///
+    /// ```
+    /// use bharat::Ifsc;
+    ///
+    /// let ifsc = Ifsc::parse("ABCD0123456").unwrap();
+    /// assert_eq!(ifsc.branch_code(), "123456");
+    /// ```
     pub fn branch_code(&self) -> &str {
         &self.as_str()[5..11]
     }

@@ -40,6 +40,13 @@ impl HolderType {
     /// code is not one of `P C H F A T B L J G`.
     ///
     /// Codes are uppercase only: `b'p'` gives `None`.
+    ///
+    /// ```
+    /// use bharat::HolderType;
+    ///
+    /// assert!(matches!(HolderType::from_code(b'C'), Some(HolderType::Company)));
+    /// assert!(HolderType::from_code(b'X').is_none());
+    /// ```
     pub const fn from_code(ch: u8) -> Option<Self> {
         match ch {
             b'P' => Some(HolderType::Individual),
@@ -58,6 +65,12 @@ impl HolderType {
 
     /// Returns the 4th-character code in PAN Number for this holder type, e.g. `'P'` for
     /// [`HolderType::Individual`]. The reverse of [`HolderType::from_code`].
+    ///
+    /// ```
+    /// use bharat::HolderType;
+    ///
+    /// assert_eq!(HolderType::Company.code(), 'C');
+    /// ```
     pub const fn code(self) -> char {
         match self {
             HolderType::Individual => 'P',
@@ -140,6 +153,13 @@ impl Pan {
     }
 
     /// Returns the PAN as a string slice, e.g. `"ABCPE1234F"`.
+    ///
+    /// ```
+    /// use bharat::Pan;
+    ///
+    /// let pan = Pan::parse("ABCPE1234F").unwrap();
+    /// assert_eq!(pan.as_str(), "ABCPE1234F");
+    /// ```
     pub fn as_str(&self) -> &str {
         core::str::from_utf8(&self.0).expect("Pan holds only ASCII")
     }
@@ -173,11 +193,25 @@ impl Pan {
     }
 
     /// Get the PAN Holder Type
+    ///
+    /// ```
+    /// use bharat::{HolderType, Pan};
+    ///
+    /// let pan = Pan::parse("ABCPE1234F").unwrap();
+    /// assert!(matches!(pan.holder_type(), HolderType::Individual));
+    /// ```
     pub fn holder_type(&self) -> HolderType {
         HolderType::from_code(self.0[3]).unwrap()
     }
 
     /// Get the PAN Holder Name Initial
+    ///
+    /// ```
+    /// use bharat::Pan;
+    ///
+    /// let pan = Pan::parse("ABCPE1234F").unwrap();
+    /// assert_eq!(pan.name_initial(), 'E');
+    /// ```
     pub fn name_initial(&self) -> char {
         self.0[4] as char
     }
