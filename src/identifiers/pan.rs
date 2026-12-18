@@ -90,3 +90,31 @@ impl Pan {
 }
 
 
+
+
+#[cfg(test)]
+mod tests {
+    use super::HolderType;
+
+    const CODES: [u8; 10] = *b"PCHFATBLJG";
+
+    #[test]
+    fn every_holder_type_round_trips() {
+        for c in CODES {
+            let holder = HolderType::from_code(c).unwrap();
+            assert_eq!(holder.code(), c as char);
+        }
+    }
+
+    #[test]
+    fn unknown_code_is_none() {
+        assert!(HolderType::from_code(b'X').is_none());
+    }
+
+    #[test]
+    fn only_the_ten_codes_are_known() {
+        for b in 0..=u8::MAX {
+            assert_eq!(HolderType::from_code(b).is_some(), CODES.contains(&b), "byte {b}");
+        }
+    }
+}
