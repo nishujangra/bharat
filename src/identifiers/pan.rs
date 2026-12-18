@@ -411,4 +411,15 @@ mod tests {
             Some(Error::InvalidChar { pos: 0, found: 'a' })
         );
     }
+
+    // Fails if `Hash` is ever derived: a derived hash of `[u8; 10]` differs
+    // from the hash of `str`, so `get` by `&str` would return `None`.
+    #[test]
+    fn hashmap_lookup_by_str() {
+        let mut map = std::collections::HashMap::new();
+        map.insert(Pan::parse("ABCPE1234F").unwrap(), 1);
+
+        assert_eq!(map.get("ABCPE1234F"), Some(&1));
+        assert_eq!(map.get("ABCPE1234G"), None);
+    }
 }
