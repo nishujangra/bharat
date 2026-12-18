@@ -13,8 +13,8 @@ pub fn parse(s: &str) -> Result<Self, Error> {
         for (idx, byte) in b.iter().enumerate() {
             let ok = match idx {
                 0..=3  => byte.is_ascii_uppercase(),
-                4      => byte == b'0',
-                5..=10 => byte.is_ascii_uppercase() || b[pos].is_ascii_digit(),
+                4      => *byte == b'0',
+                _ => byte.is_ascii_uppercase() || byte.is_ascii_digit(), // as rest are 5..=10
             };
 
             if !ok {
@@ -34,7 +34,7 @@ pub fn parse(s: &str) -> Result<Self, Error> {
     }
     
     pub fn as_str(&self) -> &str {
-
+        core::str::from_utf8(&self.0).expect("IFSC holds only ASCII")
     }
 
     pub fn bank_code(&self) -> &str   { 
