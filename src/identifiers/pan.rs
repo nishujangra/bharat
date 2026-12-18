@@ -1,0 +1,262 @@
+use crate::Error;
+
+
+/// This is enum for the HolderType value in PAN Card Number
+///
+/// The 4th character of a PAN says what kind of holder it belongs to.
+/// For example, in `ABCPE1234F` the 4th character is `P`, an individual.
+#[non_exhaustive]
+pub enum HolderType {
+    /// `P`: an individual person.
+    Individual,
+    /// `C`: a company.
+    Company,
+    /// `H`: a Hindu Undivided Family (HUF).
+    Huf,
+    /// `F`: a firm or Limited Liability Partnership (LLP).
+    Firm,
+    /// `A`: an Association of Persons (AOP).
+    AssociationOfPersons,
+    /// `T`: a trust.
+    Trust,
+    /// `B`: a Body of Individuals (BOI).
+    BodyOfIndividuals,
+    /// `L`: a local authority.
+    LocalAuthority,
+    /// `J`: an artificial juridical person.
+    ArtificialJuridical,
+    /// `G`: a government agency.
+    Government,
+}
+
+impl HolderType {
+    /// Returns the holder type for a 4th-character code in PAN number, or `None` if the
+    /// code is not one of `P C H F A T B L J G`.
+    ///
+    /// Codes are uppercase only: `b'p'` gives `None`.
+    pub const fn from_code(ch: u8) -> Option<Self> {
+        match ch {
+            b'P' => Some(HolderType::Individual),
+            b'C' => Some(HolderType::Company),
+            b'H' => Some(HolderType::Huf),
+            b'F' => Some(HolderType::Firm),
+            b'A' => Some(HolderType::AssociationOfPersons),
+            b'T' => Some(HolderType::Trust),
+            b'B' => Some(HolderType::BodyOfIndividuals),
+            b'L' => Some(HolderType::LocalAuthority),
+            b'J' => Some(HolderType::ArtificialJuridical),
+            b'G' => Some(HolderType::Government),
+            _ => None
+        }
+    }
+
+    /// Returns the 4th-character code in PAN Number for this holder type, e.g. `'P'` for
+    /// [`HolderType::Individual`]. The reverse of [`HolderType::from_code`].
+    pub const fn code(self) -> char {
+        match self {
+            HolderType::Individual => 'P',
+            HolderType::Company => 'C',
+            HolderType::Huf => 'H',
+            HolderType::Firm => 'F',
+            HolderType::AssociationOfPersons => 'A',
+            HolderType::Trust => 'T',
+            HolderType::BodyOfIndividuals => 'B',
+            HolderType::LocalAuthority => 'L',
+            HolderType::ArtificialJuridical => 'J',
+            HolderType::Government => 'G',
+        }
+    }
+}
+
+
+
+
+
+/// A well-formed PAN (Permanent Account Number).
+///
+/// A PAN has 10 characters in the pattern `AAAAA9999A`: five letters, four
+/// digits, one letter. The 4th letter is the [`HolderType`].
+///
+/// Holding a `Pan` means the input passed the format checks. It does **not**
+/// mean the PAN was issued or is active: only the Income Tax Department can
+/// confirm that. PAN has no public check digit, so only the format is checked.
+#[allow(dead_code)]
+pub struct Pan([u8;10]);
+
+
+impl Pan {
+    /// Parses a PAN in its exact form: 10 uppercase characters, no spaces.
+    ///
+    /// ```
+    /// use bharat::{Error, Pan};
+    ///
+    /// assert!(Pan::parse("ABCPE1234F").is_ok());
+    /// assert_eq!(Pan::parse("ABCXE1234F").err(), Some(Error::InvalidHolderType('X')));
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::InvalidLength`] if the input is not 10 bytes long.
+    /// - [`Error::InvalidChar`] if a character is wrong for its position,
+    ///   including lowercase letters, spaces and the number `0000`.
+    /// - [`Error::InvalidHolderType`] if the 4th character is not a known
+    ///   holder code.
+    pub fn parse(s: &str) -> Result<Self, Error> {
+        let b = s.as_bytes();
+
+        if b.len() != 10 {
+            return Err(Error::InvalidLength { expected: 10, found: b.len() });
+        }
+
+        for idx in 0..10 {
+            let ok = match idx {
+                5..=8 => b[idx].is_ascii_digit(),
+                _ => b[idx].is_ascii_uppercase(), // 0..=4 and 9
+            };
+
+            if !ok {
+                // Every byte before `idx` passed, so it was ASCII: the byte
+                // index equals the char index, and `nth` finds the bad char.
+                let found = s.chars().nth(idx).unwrap_or(char::REPLACEMENT_CHARACTER);
+                return Err(Error::InvalidChar { pos: idx, found });
+            }
+        }
+
+        if HolderType::from_code(b[3]).is_none() {
+            return Err(Error::InvalidHolderType(b[3] as char));
+        }
+
+        // Digits run from 0001 to 9999.
+        if &b[5..9] == b"0000" {
+            return Err(Error::InvalidChar { pos: 8, found: '0' });
+        }
+
+        Ok(Pan(b.try_into().unwrap()))
+    }
+}
+
+
+
+
+#[cfg(test)]
+mod tests {
+    use super::{HolderType, Pan};
+    use crate::Error;
+
+    const CODES: [u8; 10] = *b"PCHFATBLJG";
+
+    #[test]
+    fn every_holder_type_round_trips() {
+        for c in CODES {
+            let holder = HolderType::from_code(c).unwrap();
+            assert_eq!(holder.code(), c as char);
+        }
+    }
+
+    #[test]
+    fn unknown_code_is_none() {
+        assert!(HolderType::from_code(b'X').is_none());
+    }
+
+    #[test]
+    fn only_the_ten_codes_are_known() {
+        for b in 0..=u8::MAX {
+            assert_eq!(HolderType::from_code(b).is_some(), CODES.contains(&b), "byte {b}");
+        }
+    }
+
+    // `.err()` lets us compare errors without deriving anything on `Pan`.
+    fn parse_err(s: &str) -> Option<Error> {
+        Pan::parse(s).err()
+    }
+
+    #[test]
+    fn valid_pan() {
+        assert!(Pan::parse("ABCPE1234F").is_ok());
+    }
+
+    #[test]
+    fn every_holder_type_parses() {
+        for c in CODES {
+            let s = [b'A', b'B', b'C', c, b'E', b'1', b'2', b'3', b'4', b'F'];
+            let s = core::str::from_utf8(&s).unwrap();
+            assert!(Pan::parse(s).is_ok(), "{s}");
+        }
+    }
+
+    #[test]
+    fn lowercase_is_rejected() {
+        assert_eq!(
+            parse_err("abcpe1234f"),
+            Some(Error::InvalidChar { pos: 0, found: 'a' })
+        );
+    }
+
+    #[test]
+    fn unknown_holder_type() {
+        assert_eq!(parse_err("ABCXE1234F"), Some(Error::InvalidHolderType('X')));
+    }
+
+    #[test]
+    fn all_zero_number_is_rejected() {
+        assert_eq!(
+            parse_err("ABCPE0000F"),
+            Some(Error::InvalidChar { pos: 8, found: '0' })
+        );
+        assert!(Pan::parse("ABCPE0001F").is_ok());
+    }
+
+    #[test]
+    fn digit_where_letter_expected() {
+        assert_eq!(
+            parse_err("1BCPE1234F"),
+            Some(Error::InvalidChar { pos: 0, found: '1' })
+        );
+        assert_eq!(
+            parse_err("ABCPE12349"),
+            Some(Error::InvalidChar { pos: 9, found: '9' })
+        );
+    }
+
+    #[test]
+    fn letter_where_digit_expected() {
+        assert_eq!(
+            parse_err("ABCPE1X34F"),
+            Some(Error::InvalidChar { pos: 6, found: 'X' })
+        );
+    }
+
+    #[test]
+    fn wrong_length() {
+        assert_eq!(
+            parse_err("ABCPE1234"),
+            Some(Error::InvalidLength { expected: 10, found: 9 })
+        );
+        assert_eq!(
+            parse_err(""),
+            Some(Error::InvalidLength { expected: 10, found: 0 })
+        );
+    }
+
+    #[test]
+    fn strict_parse_rejects_spaces() {
+        assert_eq!(
+            parse_err(" ABCPE1234"),
+            Some(Error::InvalidChar { pos: 0, found: ' ' })
+        );
+    }
+
+    #[test]
+    fn non_ascii_is_an_error_not_a_panic() {
+        // 10 bytes, so it passes the length check and fails on the char.
+        assert_eq!(
+            parse_err("ABCPE१2F"),
+            Some(Error::InvalidChar { pos: 5, found: '१' })
+        );
+        // 10 characters but 11 bytes: rejected on length.
+        assert_eq!(
+            parse_err("ABCPEé234F"),
+            Some(Error::InvalidLength { expected: 10, found: 11 })
+        );
+    }
+}
