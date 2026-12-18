@@ -1,4 +1,4 @@
-use core::str::FromStr;
+use core::{fmt, str::FromStr};
 
 use crate::{Error, normalize::normalize};
 
@@ -66,5 +66,21 @@ impl TryFrom<&str> for Ifsc {
 
     fn try_from(s: &str) -> Result<Self, Error> {
         Self::parse(s)
+    }
+}
+
+
+
+/// Prints the plain IFSC, e.g. `ABCD0123456`.
+impl fmt::Display for Ifsc {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // `pad` (not `write_str`) so width and alignment work: `{:>14}`.
+        f.pad(self.as_str())
+    }
+}
+
+impl AsRef<str> for Ifsc {
+    fn as_ref(&self) -> &str {
+        self.as_str()
     }
 }
