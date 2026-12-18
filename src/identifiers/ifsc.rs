@@ -142,3 +142,55 @@ impl Hash for Ifsc {
         self.as_str().hash(h)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Ifsc;
+    use crate::Error;
+
+    #[test]
+    fn valid_ifsc() {
+        assert!(Ifsc::parse("ABCD0123456").is_ok());
+        assert!(Ifsc::parse("ABCD0XYZ123").is_ok());
+    }
+
+    #[test]
+    fn fifth_char_must_be_zero() {
+        assert_eq!(
+            Ifsc::parse("ABCD1123456").err(),
+            Some(Error::InvalidChar { pos: 4, found: '1' })
+        );
+    }
+
+    #[test]
+    fn bank_and_branch_code() {
+        let ifsc = Ifsc::parse("ABCD0123456").unwrap();
+        assert_eq!(ifsc.bank_code(), "ABCD");
+        assert_eq!(ifsc.branch_code(), "123456");
+    }
+
+    #[test]
+    fn lenient_accepts_lowercase_and_spaces() {
+        let ifsc = Ifsc::parse_lenient(" abcd 0123-456 ").unwrap();
+        assert_eq!(ifsc.as_str(), "ABCD0123456");
+    }
+
+    #[test]
+    fn strict_rejects_lowercase() {
+        assert_eq!(
+            Ifsc::parse("abcd0123456").err(),
+            Some(Error::InvalidChar { pos: 0, found: 'a' })
+        );
+    }
+
+    // Fails if `Hash` is ever derived: a derived hash of `[u8; 11]` differs
+    // from the hash of `str`, so `get` by `&str` would return `None`.
+    #[test]
+    fn hashmap_lookup_by_str() {
+        let mut map = std::collections::HashMap::new();
+        map.insert(Ifsc::parse("ABCD0123456").unwrap(), 1);
+
+        assert_eq!(map.get("ABCD0123456"), Some(&1));
+        assert_eq!(map.get("ABCD0123457"), None);
+    }
+}
