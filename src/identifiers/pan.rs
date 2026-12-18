@@ -1,3 +1,5 @@
+use core::str::FromStr;
+
 use crate::{Error, normalize::normalize};
 
 /// This is enum for the HolderType value in PAN Card Number
@@ -132,8 +134,13 @@ impl Pan {
         Ok(Pan(b.try_into().unwrap()))
     }
 
+    /// Returns the PAN as a string slice, e.g. `"ABCPE1234F"`.
+    pub fn as_str(&self) -> &str {
+        core::str::from_utf8(&self.0).expect("Pan holds only ASCII")
+    }
+
     /// Leniently parse PAN
-    fn parse_lenient(s: &str) -> Result<Self, Error> {
+    pub fn parse_lenient(s: &str) -> Result<Self, Error> {
         let buff: [u8; 10] = normalize(s).unwrap();
         let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
         Self::parse(cleaned)
@@ -147,6 +154,15 @@ impl Pan {
     /// Get the PAN Holder Name Initial
     pub fn name_initial(&self) -> char { 
         self.0[4] as char 
+    }
+}
+
+/// Same as [`Pan::parse`] (strict), so `"ABCPE1234F".parse::<Pan>()` works.
+impl FromStr for Pan {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self, Error> {
+        Pan::parse(s)
     }
 }
 
@@ -286,4 +302,5 @@ mod tests {
             })
         );
     }
+
 }

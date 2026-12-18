@@ -4,7 +4,6 @@ use crate::Error;
 
 /// Drop ' ', '-' and give uppercase ASCII, copy to fixed buffer
 /// for eg 'ab-c d' ----> "ABCD"
-#[allow(dead_code)] // for now
 pub(crate) fn normalize<const N: usize>(s: &str) -> Result<[u8; N], Error> {
     let mut buff = [0u8; N];
     let mut len = 0;
