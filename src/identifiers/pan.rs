@@ -105,10 +105,11 @@ impl Pan {
             });
         }
 
-        for idx in 0..10 {
+        // Length is already checked, so this loops exactly 10 times.
+        for (idx, byte) in b.iter().enumerate() {
             let ok = match idx {
-                5..=8 => b[idx].is_ascii_digit(),
-                _ => b[idx].is_ascii_uppercase(), // 0..=4 and 9
+                5..=8 => byte.is_ascii_digit(),
+                _ => byte.is_ascii_uppercase(), // 0..=4 and 9
             };
 
             if !ok {
