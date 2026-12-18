@@ -139,7 +139,28 @@ impl Pan {
         core::str::from_utf8(&self.0).expect("Pan holds only ASCII")
     }
 
-    /// Leniently parse PAN
+    /// Parses a PAN typed by a person: cleans the input first, then runs the
+    /// same checks as [`Pan::parse`].
+    ///
+    /// Cleaning trims the ends, removes spaces and hyphens, and uppercases
+    /// letters. It only fixes how the PAN is written: a wrong PAN still fails.
+    ///
+    /// ```
+    /// use bharat::{Error, Pan};
+    ///
+    /// let pan = Pan::parse_lenient(" abcpe-1234 f ").unwrap();
+    /// assert_eq!(pan.as_str(), "ABCPE1234F");
+    ///
+    /// assert_eq!(Pan::parse_lenient("abcxe1234f").err(), Some(Error::InvalidHolderType('X')));
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::InvalidLength`] if the cleaned input is not 10 characters.
+    /// - [`Error::InvalidChar`] if a character is non-ASCII or wrong for its
+    ///   position. `pos` counts characters after cleaning.
+    /// - [`Error::InvalidHolderType`] if the 4th character is not a known
+    ///   holder code.
     pub fn parse_lenient(s: &str) -> Result<Self, Error> {
         let buff: [u8; 10] = normalize(s).unwrap();
         let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
