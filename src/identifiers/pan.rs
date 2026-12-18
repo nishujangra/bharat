@@ -49,3 +49,44 @@ impl HolderType {
 
 
 
+
+
+pub struct Pan([u8;10]);
+
+
+impl Pan {
+    pub fn parse(s: &str) -> Result<Self, Error> {
+        let b = s.as_bytes();
+
+        if b.len() != 10 {
+            return Err(Error::InvalidLength { expected: 10, found: b.len() });
+        }
+
+        for idx in 0..10 {
+            let ok = match idx {
+                5..=8 => b[idx].is_ascii_digit(),
+                _ => b[idx].is_ascii_uppercase(), // 0..=4 and 9
+            };
+
+            if !ok {
+                // Every byte before `idx` passed, so it was ASCII: the byte
+                // index equals the char index, and `nth` finds the bad char.
+                let found = s.chars().nth(idx).unwrap_or(char::REPLACEMENT_CHARACTER);
+                return Err(Error::InvalidChar { pos: idx, found });
+            }
+        }
+
+        if HolderType::from_code(b[3]).is_none() {
+            return Err(Error::InvalidHolderType(b[3] as char));
+        }
+
+        // Digits run from 0001 to 9999.
+        if &b[5..9] == b"0000" {
+            return Err(Error::InvalidChar { pos: 8, found: '0' });
+        }
+
+        Ok(Pan(b.try_into().unwrap()))
+    }
+}
+
+
