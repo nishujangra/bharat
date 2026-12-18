@@ -115,7 +115,8 @@ impl Pan {
 
 #[cfg(test)]
 mod tests {
-    use super::HolderType;
+    use super::{HolderType, Pan};
+    use crate::Error;
 
     const CODES: [u8; 10] = *b"PCHFATBLJG";
 
@@ -137,5 +138,100 @@ mod tests {
         for b in 0..=u8::MAX {
             assert_eq!(HolderType::from_code(b).is_some(), CODES.contains(&b), "byte {b}");
         }
+    }
+
+    // `.err()` lets us compare errors without deriving anything on `Pan`.
+    fn parse_err(s: &str) -> Option<Error> {
+        Pan::parse(s).err()
+    }
+
+    #[test]
+    fn valid_pan() {
+        assert!(Pan::parse("ABCPE1234F").is_ok());
+    }
+
+    #[test]
+    fn every_holder_type_parses() {
+        for c in CODES {
+            let s = [b'A', b'B', b'C', c, b'E', b'1', b'2', b'3', b'4', b'F'];
+            let s = core::str::from_utf8(&s).unwrap();
+            assert!(Pan::parse(s).is_ok(), "{s}");
+        }
+    }
+
+    #[test]
+    fn lowercase_is_rejected() {
+        assert_eq!(
+            parse_err("abcpe1234f"),
+            Some(Error::InvalidChar { pos: 0, found: 'a' })
+        );
+    }
+
+    #[test]
+    fn unknown_holder_type() {
+        assert_eq!(parse_err("ABCXE1234F"), Some(Error::InvalidHolderType('X')));
+    }
+
+    #[test]
+    fn all_zero_number_is_rejected() {
+        assert_eq!(
+            parse_err("ABCPE0000F"),
+            Some(Error::InvalidChar { pos: 8, found: '0' })
+        );
+        assert!(Pan::parse("ABCPE0001F").is_ok());
+    }
+
+    #[test]
+    fn digit_where_letter_expected() {
+        assert_eq!(
+            parse_err("1BCPE1234F"),
+            Some(Error::InvalidChar { pos: 0, found: '1' })
+        );
+        assert_eq!(
+            parse_err("ABCPE12349"),
+            Some(Error::InvalidChar { pos: 9, found: '9' })
+        );
+    }
+
+    #[test]
+    fn letter_where_digit_expected() {
+        assert_eq!(
+            parse_err("ABCPE1X34F"),
+            Some(Error::InvalidChar { pos: 6, found: 'X' })
+        );
+    }
+
+    #[test]
+    fn wrong_length() {
+        assert_eq!(
+            parse_err("ABCPE1234"),
+            Some(Error::InvalidLength { expected: 10, found: 9 })
+        );
+        assert_eq!(
+            parse_err(""),
+            Some(Error::InvalidLength { expected: 10, found: 0 })
+        );
+    }
+
+    #[test]
+    fn strict_parse_rejects_spaces() {
+        assert_eq!(
+            parse_err(" ABCPE1234"),
+            Some(Error::InvalidChar { pos: 0, found: ' ' })
+        );
+    }
+
+    #[test]
+    fn non_ascii_is_an_error_not_a_panic() {
+        // 10 bytes, so it passes the length check and fails on the char.
+        assert_eq!(
+            parse_err("ABCPE१2F"),
+            Some(Error::InvalidChar { pos: 5, found: '१' })
+        );
+        // 10 characters but 11 bytes: rejected on length.
+        assert_eq!(
+            parse_err("ABCPEé234F"),
+            Some(Error::InvalidLength { expected: 10, found: 11 })
+        );
     }
 }
