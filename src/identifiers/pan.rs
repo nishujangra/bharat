@@ -1,4 +1,4 @@
-use core::str::FromStr;
+use core::{borrow::Borrow, hash::{Hash, Hasher}, str::FromStr};
 
 use crate::{Error, normalize::normalize};
 
@@ -164,6 +164,25 @@ impl FromStr for Pan {
     fn from_str(s: &str) -> Result<Self, Error> {
         Pan::parse(s)
     }
+}
+
+/// Lets a `Pan` be looked up by a plain `&str`, e.g. `map.get("ABCPE1234F")`
+/// on a `HashMap<Pan, _>`.
+impl Borrow<str> for Pan {
+    fn borrow(&self) -> &str { 
+        self.as_str() 
+    } 
+}
+
+
+/// Hashes a `Pan` exactly like its `&str` form.
+///
+/// Written by hand on purpose: a derived `Hash` would hash the bytes
+/// differently from `str`, and lookups by `&str` would silently fail.
+impl Hash for Pan {
+    fn hash<H: Hasher>(&self, h: &mut H) { 
+        self.as_str().hash(h) 
+    } 
 }
 
 #[cfg(test)]
