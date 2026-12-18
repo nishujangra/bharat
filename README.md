@@ -11,7 +11,9 @@ Offline validation for Indian identifiers in Rust: PAN, IFSC, Aadhaar and GSTIN.
 ## Well-formed, not verified
 
 This crate checks that an ID **looks right**: correct length, correct characters in
-each position and a matching check digit. That catches typos.
+each position and, where the ID has one, a matching check digit. That catches typos.
+
+PAN and IFSC have no public check digit, so for them only the format is checked.
 
 It **cannot** tell you whether the ID was actually issued, is still active, or belongs
 to a particular person or business. Only government or bank services can confirm that.

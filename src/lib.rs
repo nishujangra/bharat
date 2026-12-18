@@ -35,6 +35,9 @@
 //! **well-formed**: the right length, the right character in each position and,
 //! where the ID has one, a matching check digit. That catches typos.
 //!
+//! PAN and IFSC have no public check digit, so for them only the format is
+//! checked.
+//!
 //! It does **not** prove the ID was issued, is still active, or belongs to a
 //! particular person or business. Only the issuing authority can confirm that.
 
