@@ -11,6 +11,7 @@ use crate::{Error, normalize::normalize};
 ///
 /// The 4th character of a PAN says what kind of holder it belongs to.
 /// For example, in `ABCPE1234F` the 4th character is `P`, an individual.
+#[derive(Debug, Clone, Copy)]
 #[non_exhaustive]
 pub enum HolderType {
     /// `P`: an individual person.
