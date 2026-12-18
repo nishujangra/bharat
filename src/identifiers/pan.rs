@@ -167,7 +167,7 @@ impl Pan {
     /// - [`Error::InvalidHolderType`] if the 4th character is not a known
     ///   holder code.
     pub fn parse_lenient(s: &str) -> Result<Self, Error> {
-        let buff: [u8; 10] = normalize(s).unwrap();
+        let buff: [u8; 10] = normalize(s)?;
         let cleaned = core::str::from_utf8(&buff).expect("normalize outputs ASCII");
         Self::parse(cleaned)
     }
