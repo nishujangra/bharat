@@ -1,4 +1,9 @@
-use core::{borrow::Borrow, fmt, hash::{Hash, Hasher}, str::FromStr};
+use core::{
+    borrow::Borrow,
+    fmt,
+    hash::{Hash, Hasher},
+    str::FromStr,
+};
 
 use crate::{Error, normalize::normalize};
 
@@ -168,13 +173,13 @@ impl Pan {
     }
 
     /// Get the PAN Holder Type
-    pub fn holder_type(&self) -> HolderType { 
-        HolderType::from_code(self.0[3]).unwrap() 
+    pub fn holder_type(&self) -> HolderType {
+        HolderType::from_code(self.0[3]).unwrap()
     }
 
     /// Get the PAN Holder Name Initial
-    pub fn name_initial(&self) -> char { 
-        self.0[4] as char 
+    pub fn name_initial(&self) -> char {
+        self.0[4] as char
     }
 }
 
@@ -199,9 +204,9 @@ impl TryFrom<&str> for Pan {
 /// Lets a `Pan` be looked up by a plain `&str`, e.g. `map.get("ABCPE1234F")`
 /// on a `HashMap<Pan, _>`.
 impl Borrow<str> for Pan {
-    fn borrow(&self) -> &str { 
-        self.as_str() 
-    } 
+    fn borrow(&self) -> &str {
+        self.as_str()
+    }
 }
 
 /// Prints the plain PAN, e.g. `ABCPE1234F`.
@@ -215,20 +220,19 @@ impl fmt::Display for Pan {
 /// Lets a `Pan` be passed to functions that take `impl AsRef<str>`.
 /// Same as [`Pan::as_str`].
 impl AsRef<str> for Pan {
-    fn as_ref(&self) -> &str { 
-        self.as_str() 
-    } 
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
-
 
 /// Hashes a `Pan` exactly like its `&str` form.
 ///
 /// Written by hand on purpose: a derived `Hash` would hash the bytes
 /// differently from `str`, and lookups by `&str` would silently fail.
 impl Hash for Pan {
-    fn hash<H: Hasher>(&self, h: &mut H) { 
-        self.as_str().hash(h) 
-    } 
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.as_str().hash(h)
+    }
 }
 
 #[cfg(test)]
