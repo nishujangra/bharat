@@ -72,10 +72,35 @@ impl HolderType {
 
 
 
+/// A well-formed PAN (Permanent Account Number).
+///
+/// A PAN has 10 characters in the pattern `AAAAA9999A`: five letters, four
+/// digits, one letter. The 4th letter is the [`HolderType`].
+///
+/// Holding a `Pan` means the input passed the format checks. It does **not**
+/// mean the PAN was issued or is active: only the Income Tax Department can
+/// confirm that. PAN has no public check digit, so only the format is checked.
+#[allow(dead_code)]
 pub struct Pan([u8;10]);
 
 
 impl Pan {
+    /// Parses a PAN in its exact form: 10 uppercase characters, no spaces.
+    ///
+    /// ```
+    /// use bharat::{Error, Pan};
+    ///
+    /// assert!(Pan::parse("ABCPE1234F").is_ok());
+    /// assert_eq!(Pan::parse("ABCXE1234F").err(), Some(Error::InvalidHolderType('X')));
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::InvalidLength`] if the input is not 10 bytes long.
+    /// - [`Error::InvalidChar`] if a character is wrong for its position,
+    ///   including lowercase letters, spaces and the number `0000`.
+    /// - [`Error::InvalidHolderType`] if the 4th character is not a known
+    ///   holder code.
     pub fn parse(s: &str) -> Result<Self, Error> {
         let b = s.as_bytes();
 
