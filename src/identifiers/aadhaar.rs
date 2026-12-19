@@ -80,15 +80,24 @@ mod tests {
     fn wrong_length() {
         assert_eq!(
             Aadhaar::parse("23456789012").err(),
-            Some(Error::InvalidLength { expected: 12, found: 11 })
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 11
+            })
         );
         assert_eq!(
             Aadhaar::parse("2345678901245").err(),
-            Some(Error::InvalidLength { expected: 12, found: 13 })
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 13
+            })
         );
         assert_eq!(
             Aadhaar::parse("").err(),
-            Some(Error::InvalidLength { expected: 12, found: 0 })
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 0
+            })
         );
     }
 
@@ -134,17 +143,24 @@ mod tests {
         // 4 Devanagari digits = 12 bytes, so the length check passes.
         assert_eq!(
             Aadhaar::parse("२३४५").err(),
-            Some(Error::InvalidChar { pos: 0, found: '२' })
+            Some(Error::InvalidChar {
+                pos: 0, found: '२'
+            })
         );
         // Non-ASCII after ASCII digits: 2 + 3 + 7 = 12 bytes.
         assert_eq!(
             Aadhaar::parse("23४5678901").err(),
-            Some(Error::InvalidChar { pos: 2, found: '४' })
+            Some(Error::InvalidChar {
+                pos: 2, found: '४'
+            })
         );
         // Full Devanagari number is 36 bytes.
         assert_eq!(
             Aadhaar::parse("२३४५६७८९०१२४").err(),
-            Some(Error::InvalidLength { expected: 12, found: 36 })
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 36
+            })
         );
     }
 }
