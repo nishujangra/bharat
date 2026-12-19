@@ -67,3 +67,90 @@ pub(crate) fn check_digit(digits: &[u8]) -> u8 {
     }
     INV[c as usize]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{check_digit, is_valid};
+
+    /// Turns `"2363"` into `[2, 3, 6, 3]`.
+    fn digits<const N: usize>(s: &str) -> [u8; N] {
+        let mut out = [0; N];
+        for (o, b) in out.iter_mut().zip(s.bytes()) {
+            *o = b - b'0';
+        }
+        out
+    }
+
+    /// Deterministic 11-digit inputs, each with its check digit appended.
+    fn valid_numbers() -> impl Iterator<Item = [u8; 12]> {
+        let mut seed: u64 = 0x2545_F491_4F6C_DD1D;
+        (0..1000).map(move |_| {
+            let mut n = [0; 12];
+            for d in n.iter_mut().take(11) {
+                // xorshift: cheap, no dependency
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                *d = (seed % 10) as u8;
+            }
+            n[11] = check_digit(&n[..11]);
+            n
+        })
+    }
+
+    #[test]
+    fn worked_example() {
+        assert_eq!(check_digit(&[2, 3, 6]), 3);
+        assert!(is_valid(&[2, 3, 6, 3]));
+        assert!(!is_valid(&[2, 3, 6, 4]));
+    }
+
+    #[test]
+    fn fake_aadhaar_check_digit() {
+        assert_eq!(check_digit(&digits::<11>("23456789012")), 4);
+        assert!(is_valid(&digits::<12>("234567890124")));
+    }
+
+    #[test]
+    fn round_trip() {
+        for n in valid_numbers() {
+            assert!(is_valid(&n), "{n:?}");
+        }
+    }
+
+    #[test]
+    fn every_single_digit_change_fails() {
+        for n in valid_numbers() {
+            for pos in 0..n.len() {
+                for d in 0..10 {
+                    if d == n[pos] {
+                        continue;
+                    }
+                    let mut bad = n;
+                    bad[pos] = d;
+                    assert!(!is_valid(&bad), "{n:?} with {d} at {pos}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_adjacent_swap_fails() {
+        for n in valid_numbers() {
+            for pos in 0..n.len() - 1 {
+                if n[pos] == n[pos + 1] {
+                    continue;
+                }
+                let mut bad = n;
+                bad.swap(pos, pos + 1);
+                assert!(!is_valid(&bad), "{n:?} swapped at {pos}");
+            }
+        }
+    }
+
+    #[test]
+    fn adjacent_swap_regression() {
+        // A wrong `P` table once let both of these pass.
+        assert!(is_valid(&digits::<12>("500080636082")) != is_valid(&digits::<12>("500080366082")));
+    }
+}
