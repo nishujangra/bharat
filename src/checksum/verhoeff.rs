@@ -40,7 +40,6 @@ const INV: [u8; 10] = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9];
 /// with `b - b'0'` first. Any value above 9 panics on an out-of-bounds index.
 ///
 /// For example, `[2, 3, 6, 3]` is valid and `[2, 3, 6, 4]` is not.
-#[allow(dead_code)]
 pub(crate) fn is_valid(digits: &[u8]) -> bool {
     let mut c = 0;
     for (i, &d) in digits.iter().rev().enumerate() {

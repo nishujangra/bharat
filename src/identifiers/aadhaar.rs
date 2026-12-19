@@ -1,0 +1,166 @@
+use crate::{Error, checksum::verhoeff};
+
+/// An Aadhaar number: 12 digits whose last digit is a Verhoeff check digit.
+///
+/// A parsed value is **well-formed**: the first digit is 2–9 and the check
+/// digit matches. That catches typos. It does not prove the number was issued
+/// or belongs to anyone.
+///
+/// Aadhaar is sensitive personal data, so this type deliberately does not
+/// derive `Debug`: printing it must never leak the full number by accident.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Aadhaar([u8; 12]);
+
+impl Aadhaar {
+    /// Parses an Aadhaar number in its exact form: 12 digits, no spaces.
+    ///
+    /// ```
+    /// use bharat::{Aadhaar, Error};
+    ///
+    /// assert!(Aadhaar::parse("234567890124").is_ok());
+    /// assert_eq!(Aadhaar::parse("234567890125").err(), Some(Error::InvalidChecksum));
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Checked in this order:
+    ///
+    /// - [`Error::InvalidLength`] if the input is not 12 bytes long.
+    /// - [`Error::InvalidChar`] if a character is not an ASCII digit,
+    ///   including spaces.
+    /// - [`Error::InvalidLeadingDigit`] if the number starts with `0` or `1`.
+    /// - [`Error::InvalidChecksum`] if the last digit is not the Verhoeff
+    ///   check digit of the first 11.
+    pub fn parse(s: &str) -> Result<Self, Error> {
+        let b = s.as_bytes();
+
+        if b.len() != 12 {
+            return Err(Error::InvalidLength {
+                expected: 12,
+                found: b.len(),
+            });
+        }
+
+        for (idx, &byte) in b.iter().enumerate() {
+            if !byte.is_ascii_digit() {
+                return Err(Error::InvalidChar {
+                    pos: idx,
+                    found: s.chars().nth(idx).unwrap_or(char::REPLACEMENT_CHARACTER),
+                });
+            }
+        }
+
+        if b[0] == b'0' || b[0] == b'1' {
+            return Err(Error::InvalidLeadingDigit);
+        }
+
+        let adh: [u8; 12] = b.try_into().unwrap(); // length was checked above
+        let digits = adh.map(|x| x - b'0');
+
+        if !verhoeff::is_valid(&digits) {
+            return Err(Error::InvalidChecksum);
+        }
+
+        Ok(Aadhaar(adh))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Aadhaar;
+    use crate::Error;
+
+    #[test]
+    fn valid() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        assert_eq!(&a.0, b"234567890124");
+    }
+
+    #[test]
+    fn wrong_length() {
+        assert_eq!(
+            Aadhaar::parse("23456789012").err(),
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 11
+            })
+        );
+        assert_eq!(
+            Aadhaar::parse("2345678901245").err(),
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 13
+            })
+        );
+        assert_eq!(
+            Aadhaar::parse("").err(),
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 0
+            })
+        );
+    }
+
+    #[test]
+    fn letter_inside() {
+        assert_eq!(
+            Aadhaar::parse("2345A7890124").err(),
+            Some(Error::InvalidChar { pos: 4, found: 'A' })
+        );
+    }
+
+    #[test]
+    fn space_is_rejected() {
+        assert_eq!(
+            Aadhaar::parse("2345 6789012").err(),
+            Some(Error::InvalidChar { pos: 4, found: ' ' })
+        );
+    }
+
+    #[test]
+    fn leading_zero_or_one() {
+        // The leading digit is checked before the checksum.
+        assert_eq!(
+            Aadhaar::parse("034567890124").err(),
+            Some(Error::InvalidLeadingDigit)
+        );
+        assert_eq!(
+            Aadhaar::parse("134567890124").err(),
+            Some(Error::InvalidLeadingDigit)
+        );
+    }
+
+    #[test]
+    fn bad_checksum() {
+        assert_eq!(
+            Aadhaar::parse("234567890125").err(),
+            Some(Error::InvalidChecksum)
+        );
+    }
+
+    #[test]
+    fn non_ascii_is_error_not_panic() {
+        // 4 Devanagari digits = 12 bytes, so the length check passes.
+        assert_eq!(
+            Aadhaar::parse("२३४५").err(),
+            Some(Error::InvalidChar {
+                pos: 0, found: '२'
+            })
+        );
+        // Non-ASCII after ASCII digits: 2 + 3 + 7 = 12 bytes.
+        assert_eq!(
+            Aadhaar::parse("23४5678901").err(),
+            Some(Error::InvalidChar {
+                pos: 2, found: '४'
+            })
+        );
+        // Full Devanagari number is 36 bytes.
+        assert_eq!(
+            Aadhaar::parse("२३४५६७८९०१२४").err(),
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 36
+            })
+        );
+    }
+}
