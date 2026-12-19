@@ -50,10 +50,10 @@
 #[cfg(any(feature = "std", test))]
 extern crate std;
 
+mod checksum;
 mod error;
 mod identifiers;
 mod normalize;
-mod checksum;
 
 pub use error::Error;
 pub use identifiers::ifsc::Ifsc;

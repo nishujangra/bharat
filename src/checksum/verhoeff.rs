@@ -33,7 +33,6 @@ const P: [[u8; 10]; 8] = [
 #[allow(dead_code)]
 const INV: [u8; 10] = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9];
 
-
 /// Returns `true` if the last digit is the correct Verhoeff check digit for
 /// the digits before it.
 ///
@@ -44,14 +43,12 @@ const INV: [u8; 10] = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9];
 #[allow(dead_code)]
 pub(crate) fn is_valid(digits: &[u8]) -> bool {
     let mut c = 0;
-    for(i, &d) in digits.iter().rev().enumerate() {
+    for (i, &d) in digits.iter().rev().enumerate() {
         c = D[c as usize][P[i % 8][d as usize] as usize]; // verhoeff check and d as usize because d was u8
     }
 
     c == 0
 }
-
-
 
 /// Returns the Verhoeff check digit to append to `digits`.
 ///
