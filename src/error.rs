@@ -26,6 +26,12 @@ pub enum Error {
 
     /// 4th Character of PAN is not holder type (not in P, C, H, F, A, T, B, L, J, G)
     InvalidHolderType(char),
+
+    /// Check digit does not match the rest of the identifier (Aadhaar)
+    InvalidChecksum,
+
+    /// Aadhaar starts with 0 or 1, which is never issued
+    InvalidLeadingDigit,
 }
 
 impl fmt::Display for Error {
@@ -38,6 +44,8 @@ impl fmt::Display for Error {
                 write!(f, "invalid character {found:?} at position {pos}")
             }
             Error::InvalidHolderType(c) => write!(f, "unknown PAN holder type {c:?}"),
+            Error::InvalidChecksum => write!(f, "check digit does not match"),
+            Error::InvalidLeadingDigit => write!(f, "Aadhaar cannot start with 0 or 1"),
         }
     }
 }
@@ -69,6 +77,18 @@ mod tests {
     fn display_invalid_holder_type() {
         let e = Error::InvalidHolderType('X');
         assert_eq!(e.to_string(), "unknown PAN holder type 'X'");
+    }
+
+    #[test]
+    fn display_invalid_checksum() {
+        let e = Error::InvalidChecksum;
+        assert_eq!(e.to_string(), "check digit does not match");
+    }
+
+    #[test]
+    fn display_invalid_leading_digit() {
+        let e = Error::InvalidLeadingDigit;
+        assert_eq!(e.to_string(), "Aadhaar cannot start with 0 or 1");
     }
 
     #[test]
