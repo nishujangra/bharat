@@ -1,7 +1,5 @@
 use crate::{Error, checksum::verhoeff};
 
-
-
 /// An Aadhaar number: 12 digits whose last digit is a Verhoeff check digit.
 ///
 /// A parsed value is **well-formed**: the first digit is 2–9 and the check
@@ -36,13 +34,19 @@ impl Aadhaar {
     pub fn parse(s: &str) -> Result<Self, Error> {
         let b = s.as_bytes();
 
-        if b.len() !=  12 {
-            return Err(Error::InvalidLength { expected: 12, found: b.len() });
+        if b.len() != 12 {
+            return Err(Error::InvalidLength {
+                expected: 12,
+                found: b.len(),
+            });
         }
 
         for (idx, &byte) in b.iter().enumerate() {
             if !byte.is_ascii_digit() {
-                return Err(Error::InvalidChar { pos: idx, found: s.chars().nth(idx).unwrap_or(char::REPLACEMENT_CHARACTER) })
+                return Err(Error::InvalidChar {
+                    pos: idx,
+                    found: s.chars().nth(idx).unwrap_or(char::REPLACEMENT_CHARACTER),
+                });
             }
         }
 
