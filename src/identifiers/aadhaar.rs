@@ -64,3 +64,87 @@ impl Aadhaar {
         Ok(Aadhaar(adh))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Aadhaar;
+    use crate::Error;
+
+    #[test]
+    fn valid() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        assert_eq!(&a.0, b"234567890124");
+    }
+
+    #[test]
+    fn wrong_length() {
+        assert_eq!(
+            Aadhaar::parse("23456789012").err(),
+            Some(Error::InvalidLength { expected: 12, found: 11 })
+        );
+        assert_eq!(
+            Aadhaar::parse("2345678901245").err(),
+            Some(Error::InvalidLength { expected: 12, found: 13 })
+        );
+        assert_eq!(
+            Aadhaar::parse("").err(),
+            Some(Error::InvalidLength { expected: 12, found: 0 })
+        );
+    }
+
+    #[test]
+    fn letter_inside() {
+        assert_eq!(
+            Aadhaar::parse("2345A7890124").err(),
+            Some(Error::InvalidChar { pos: 4, found: 'A' })
+        );
+    }
+
+    #[test]
+    fn space_is_rejected() {
+        assert_eq!(
+            Aadhaar::parse("2345 6789012").err(),
+            Some(Error::InvalidChar { pos: 4, found: ' ' })
+        );
+    }
+
+    #[test]
+    fn leading_zero_or_one() {
+        // The leading digit is checked before the checksum.
+        assert_eq!(
+            Aadhaar::parse("034567890124").err(),
+            Some(Error::InvalidLeadingDigit)
+        );
+        assert_eq!(
+            Aadhaar::parse("134567890124").err(),
+            Some(Error::InvalidLeadingDigit)
+        );
+    }
+
+    #[test]
+    fn bad_checksum() {
+        assert_eq!(
+            Aadhaar::parse("234567890125").err(),
+            Some(Error::InvalidChecksum)
+        );
+    }
+
+    #[test]
+    fn non_ascii_is_error_not_panic() {
+        // 4 Devanagari digits = 12 bytes, so the length check passes.
+        assert_eq!(
+            Aadhaar::parse("२३४५").err(),
+            Some(Error::InvalidChar { pos: 0, found: '२' })
+        );
+        // Non-ASCII after ASCII digits: 2 + 3 + 7 = 12 bytes.
+        assert_eq!(
+            Aadhaar::parse("23४5678901").err(),
+            Some(Error::InvalidChar { pos: 2, found: '४' })
+        );
+        // Full Devanagari number is 36 bytes.
+        assert_eq!(
+            Aadhaar::parse("२३४५६७८९०१२४").err(),
+            Some(Error::InvalidLength { expected: 12, found: 36 })
+        );
+    }
+}
