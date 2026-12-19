@@ -53,6 +53,7 @@ extern crate std;
 mod error;
 mod identifiers;
 mod normalize;
+mod checksum;
 
 pub use error::Error;
 pub use identifiers::ifsc::Ifsc;
