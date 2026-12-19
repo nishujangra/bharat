@@ -80,6 +80,18 @@ mod tests {
     }
 
     #[test]
+    fn display_invalid_checksum() {
+        let e = Error::InvalidChecksum;
+        assert_eq!(e.to_string(), "check digit does not match");
+    }
+
+    #[test]
+    fn display_invalid_leading_digit() {
+        let e = Error::InvalidLeadingDigit;
+        assert_eq!(e.to_string(), "Aadhaar cannot start with 0 or 1");
+    }
+
+    #[test]
     fn implements_std_error() {
         fn assert_error<E: core::error::Error>() {}
         assert_error::<Error>();
