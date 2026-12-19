@@ -26,6 +26,12 @@ pub enum Error {
 
     /// 4th Character of PAN is not holder type (not in P, C, H, F, A, T, B, L, J, G)
     InvalidHolderType(char),
+
+    /// Check digit does not match the rest of the identifier (Aadhaar)
+    InvalidChecksum,
+
+    /// Aadhaar starts with 0 or 1, which is never issued
+    InvalidLeadingDigit,
 }
 
 impl fmt::Display for Error {
@@ -38,6 +44,8 @@ impl fmt::Display for Error {
                 write!(f, "invalid character {found:?} at position {pos}")
             }
             Error::InvalidHolderType(c) => write!(f, "unknown PAN holder type {c:?}"),
+            Error::InvalidChecksum => write!(f, "check digit does not match"),
+            Error::InvalidLeadingDigit => write!(f, "Aadhaar cannot start with 0 or 1"),
         }
     }
 }
