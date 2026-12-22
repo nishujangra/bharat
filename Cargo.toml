@@ -1,12 +1,12 @@
 [package]
 name = "bharat"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Zero-dependency, no_std validation for Indian identifiers (PAN, IFSC)"
+description = "Zero-dependency, no_std validation for Indian identifiers (PAN, IFSC, Aadhaar)"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/nishujangra/bharat"
-keywords = ["india", "pan", "ifsc", "validation", "no-std"]
+keywords = ["india", "pan", "ifsc", "aadhaar", "no-std"]
 categories = ["no-std", "parsing"]
 exclude = ["idocs/"]
 

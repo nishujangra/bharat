@@ -18,7 +18,7 @@ Or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-bharat = "0.1"
+bharat = "0.2"
 ```
 
 Minimum supported Rust version (MSRV): **1.85**.
@@ -87,7 +87,7 @@ library, turn off default features:
 
 ```toml
 [dependencies]
-bharat = { version = "0.1", default-features = false }
+bharat = { version = "0.2", default-features = false }
 ```
 
 ## Well-formed, not verified
