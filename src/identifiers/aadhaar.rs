@@ -219,4 +219,31 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn lenient_accepts_typed_forms() {
+        for s in ["2345 6789 0124", "2345-6789-0124", " 234567890124 "] {
+            let a = Aadhaar::parse_lenient(s).unwrap();
+            assert_eq!(&a.0, b"234567890124", "{s:?}");
+        }
+    }
+
+    #[test]
+    fn lenient_counts_length_after_cleaning() {
+        assert_eq!(
+            Aadhaar::parse_lenient("2345 6789 012").err(),
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 11
+            })
+        );
+    }
+
+    #[test]
+    fn lenient_still_checks_checksum() {
+        assert_eq!(
+            Aadhaar::parse_lenient("2345 6789 0125").err(),
+            Some(Error::InvalidChecksum)
+        );
+    }
 }
