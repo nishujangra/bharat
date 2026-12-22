@@ -8,8 +8,27 @@ use crate::{Error, checksum::verhoeff, normalize::normalize};
 /// digit matches. That catches typos. It does not prove the number was issued
 /// or belongs to anyone.
 ///
-/// Aadhaar is sensitive personal data, so this type deliberately does not
-/// derive `Debug`: printing it must never leak the full number by accident.
+/// # Masking
+///
+/// Aadhaar is sensitive personal data, so the full number must never end up in
+/// logs by accident. Both `Display` and `Debug` print it masked, showing only
+/// the last 4 digits:
+///
+/// ```
+/// use bharat::Aadhaar;
+///
+/// let a = Aadhaar::parse("234567890124").unwrap();
+/// assert_eq!(a.to_string(), "XXXX XXXX 0124");
+/// assert_eq!(format!("{a:?}"), r#"Aadhaar("XXXX XXXX 0124")"#);
+///
+/// // The full number only when you ask for it by name.
+/// assert_eq!(a.expose(), "234567890124");
+/// ```
+///
+/// To read the full number, call [`Aadhaar::expose`]. The name makes that a
+/// deliberate choice. [`Aadhaar::last4`] gives the part that is safe to show.
+/// For the same reason there is no `as_str`, `AsRef<str>` or `Borrow<str>`:
+/// generic code could read the raw number through them.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Aadhaar([u8; 12]);
 
