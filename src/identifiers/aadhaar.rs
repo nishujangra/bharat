@@ -1,4 +1,4 @@
-use core::str::FromStr;
+use core::{fmt, str::FromStr};
 
 use crate::{Error, checksum::verhoeff, normalize::normalize};
 
@@ -8,8 +8,27 @@ use crate::{Error, checksum::verhoeff, normalize::normalize};
 /// digit matches. That catches typos. It does not prove the number was issued
 /// or belongs to anyone.
 ///
-/// Aadhaar is sensitive personal data, so this type deliberately does not
-/// derive `Debug`: printing it must never leak the full number by accident.
+/// # Masking
+///
+/// Aadhaar is sensitive personal data, so the full number must never end up in
+/// logs by accident. Both `Display` and `Debug` print it masked, showing only
+/// the last 4 digits:
+///
+/// ```
+/// use bharat::Aadhaar;
+///
+/// let a = Aadhaar::parse("234567890124").unwrap();
+/// assert_eq!(a.to_string(), "XXXX XXXX 0124");
+/// assert_eq!(format!("{a:?}"), r#"Aadhaar("XXXX XXXX 0124")"#);
+///
+/// // The full number only when you ask for it by name.
+/// assert_eq!(a.expose(), "234567890124");
+/// ```
+///
+/// To read the full number, call [`Aadhaar::expose`]. The name makes that a
+/// deliberate choice. [`Aadhaar::last4`] gives the part that is safe to show.
+/// For the same reason there is no `as_str`, `AsRef<str>` or `Borrow<str>`:
+/// generic code could read the raw number through them.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Aadhaar([u8; 12]);
 
@@ -98,6 +117,33 @@ impl Aadhaar {
         let cleaned = core::str::from_utf8(&buf).expect("normalize outputs ASCII");
         Self::parse(cleaned)
     }
+
+    /// Returns all 12 digits, e.g. `"234567890124"`.
+    ///
+    /// The full number is sensitive. This is named `expose` rather than
+    /// `as_str` so that reading it is always a deliberate choice: don't log it.
+    ///
+    /// ```
+    /// use bharat::Aadhaar;
+    ///
+    /// let a = Aadhaar::parse("234567890124").unwrap();
+    /// assert_eq!(a.expose(), "234567890124");
+    /// ```
+    pub fn expose(&self) -> &str {
+        core::str::from_utf8(&self.0).expect("Aadhaar holds only ASCII digits")
+    }
+
+    /// Returns the last 4 digits, e.g. `"0124"`. Safe to show to the user.
+    ///
+    /// ```
+    /// use bharat::Aadhaar;
+    ///
+    /// let a = Aadhaar::parse("234567890124").unwrap();
+    /// assert_eq!(a.last4(), "0124");
+    /// ```
+    pub fn last4(&self) -> &str {
+        &self.expose()[8..]
+    }
 }
 
 /// Same as [`Aadhaar::parse`] (strict), so `"234567890124".parse::<Aadhaar>()` works.
@@ -118,10 +164,33 @@ impl TryFrom<&str> for Aadhaar {
     }
 }
 
+/// Prints the number masked, e.g. `XXXX XXXX 0124`, so it is safe to log.
+/// Use [`Aadhaar::expose`] for the full number.
+impl fmt::Display for Aadhaar {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut buf = *b"XXXX XXXX 0000";
+        buf[10..].copy_from_slice(self.last4().as_bytes());
+        // `pad` (not `write!`) so width and alignment work, like `Pan`.
+        f.pad(core::str::from_utf8(&buf).expect("mask is ASCII"))
+    }
+}
+
+/// Prints the number masked, e.g. `Aadhaar("XXXX XXXX 0124")`, so `{:?}` in
+/// logs and panic messages never leaks the full number.
+impl fmt::Debug for Aadhaar {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Quotes added by hand: `format_args!` alone prints without them.
+        f.debug_tuple("Aadhaar")
+            .field(&format_args!("\"{self}\""))
+            .finish()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Aadhaar;
     use crate::Error;
+    use std::format;
 
     #[test]
     fn valid() {
@@ -242,5 +311,35 @@ mod tests {
             Aadhaar::parse_lenient("2345 6789 0125").err(),
             Some(Error::InvalidChecksum)
         );
+    }
+
+    #[test]
+    fn expose_and_last4() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        assert_eq!(a.expose(), "234567890124");
+        assert_eq!(a.last4(), "0124");
+    }
+
+    #[test]
+    fn display_and_debug_are_masked() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        assert_eq!(format!("{a}"), "XXXX XXXX 0124");
+        assert_eq!(format!("{a:?}"), r#"Aadhaar("XXXX XXXX 0124")"#);
+    }
+
+    #[test]
+    fn output_never_contains_first_8_digits() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        let first8 = &a.expose()[..8];
+        for out in [
+            format!("{a}"),
+            format!("{a:?}"),
+            format!("{a:#?}"),
+            format!("{a:>20}"),
+        ] {
+            assert!(!out.contains(first8), "{out:?}");
+            // Not even a single leading digit leaks.
+            assert!(!out.contains("2345"), "{out:?}");
+        }
     }
 }
