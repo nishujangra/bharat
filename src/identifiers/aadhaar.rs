@@ -1,4 +1,6 @@
-use crate::{Error, checksum::verhoeff};
+use core::str::FromStr;
+
+use crate::{Error, checksum::verhoeff, normalize::normalize};
 
 /// An Aadhaar number: 12 digits whose last digit is a Verhoeff check digit.
 ///
@@ -62,6 +64,57 @@ impl Aadhaar {
         }
 
         Ok(Aadhaar(adh))
+    }
+
+    /// Parses an Aadhaar number typed by a person: cleans the input first, then
+    /// runs the same checks as [`Aadhaar::parse`].
+    ///
+    /// Cleaning trims the ends and removes spaces and hyphens, so the printed
+    /// form `2345 6789 0124` works. It only fixes how the number is written: a
+    /// wrong number still fails.
+    ///
+    /// ```
+    /// use bharat::{Aadhaar, Error};
+    ///
+    /// assert!(Aadhaar::parse_lenient(" 2345 6789 0124 ").is_ok());
+    /// assert!(Aadhaar::parse_lenient("2345-6789-0124").is_ok());
+    ///
+    /// assert_eq!(
+    ///     Aadhaar::parse_lenient("2345 6789 012").err(),
+    ///     Some(Error::InvalidLength { expected: 12, found: 11 })
+    /// );
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::InvalidLength`] if the cleaned input is not 12 characters.
+    /// - [`Error::InvalidChar`] if a character is non-ASCII or not a digit.
+    ///   `pos` counts characters after cleaning.
+    /// - [`Error::InvalidLeadingDigit`] if the number starts with `0` or `1`.
+    /// - [`Error::InvalidChecksum`] if the last digit is not the Verhoeff
+    ///   check digit of the first 11.
+    pub fn parse_lenient(s: &str) -> Result<Self, Error> {
+        let buf: [u8; 12] = normalize(s)?;
+        let cleaned = core::str::from_utf8(&buf).expect("normalize outputs ASCII");
+        Self::parse(cleaned)
+    }
+}
+
+/// Same as [`Aadhaar::parse`] (strict), so `"234567890124".parse::<Aadhaar>()` works.
+impl FromStr for Aadhaar {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self, Error> {
+        Self::parse(s)
+    }
+}
+
+/// Same as [`Aadhaar::parse`] (strict), so `Aadhaar::try_from("234567890124")` works.
+impl TryFrom<&str> for Aadhaar {
+    type Error = Error;
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        Self::parse(s)
     }
 }
 
@@ -161,6 +214,33 @@ mod tests {
                 expected: 12,
                 found: 36
             })
+        );
+    }
+
+    #[test]
+    fn lenient_accepts_typed_forms() {
+        for s in ["2345 6789 0124", "2345-6789-0124", " 234567890124 "] {
+            let a = Aadhaar::parse_lenient(s).unwrap();
+            assert_eq!(&a.0, b"234567890124", "{s:?}");
+        }
+    }
+
+    #[test]
+    fn lenient_counts_length_after_cleaning() {
+        assert_eq!(
+            Aadhaar::parse_lenient("2345 6789 012").err(),
+            Some(Error::InvalidLength {
+                expected: 12,
+                found: 11
+            })
+        );
+    }
+
+    #[test]
+    fn lenient_still_checks_checksum() {
+        assert_eq!(
+            Aadhaar::parse_lenient("2345 6789 0125").err(),
+            Some(Error::InvalidChecksum)
         );
     }
 }
