@@ -156,6 +156,17 @@ impl fmt::Display for Aadhaar {
     }
 }
 
+/// Prints the number masked, e.g. `Aadhaar("XXXX XXXX 0124")`, so `{:?}` in
+/// logs and panic messages never leaks the full number.
+impl fmt::Debug for Aadhaar {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Quotes added by hand: `format_args!` alone prints without them.
+        f.debug_tuple("Aadhaar")
+            .field(&format_args!("\"{self}\""))
+            .finish()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Aadhaar;
