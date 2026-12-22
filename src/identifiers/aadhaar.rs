@@ -1,4 +1,4 @@
-use crate::{Error, checksum::verhoeff};
+use crate::{Error, checksum::verhoeff, normalize::normalize};
 
 /// An Aadhaar number: 12 digits whose last digit is a Verhoeff check digit.
 ///
@@ -63,7 +63,14 @@ impl Aadhaar {
 
         Ok(Aadhaar(adh))
     }
+
+    pub fn parse_lenient(s: &str) -> Result<Self, Error> {
+        let buf: [u8; 12] = normalize(s)?;
+        let cleaned = core::str::from_utf8(&buf).expect("normalize outputs ASCII");
+        Self::parse(cleaned)
+    }
 }
+
 
 #[cfg(test)]
 mod tests {
