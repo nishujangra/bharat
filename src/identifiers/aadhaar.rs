@@ -190,6 +190,7 @@ impl fmt::Debug for Aadhaar {
 mod tests {
     use super::Aadhaar;
     use crate::Error;
+    use std::format;
 
     #[test]
     fn valid() {
@@ -310,5 +311,35 @@ mod tests {
             Aadhaar::parse_lenient("2345 6789 0125").err(),
             Some(Error::InvalidChecksum)
         );
+    }
+
+    #[test]
+    fn expose_and_last4() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        assert_eq!(a.expose(), "234567890124");
+        assert_eq!(a.last4(), "0124");
+    }
+
+    #[test]
+    fn display_and_debug_are_masked() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        assert_eq!(format!("{a}"), "XXXX XXXX 0124");
+        assert_eq!(format!("{a:?}"), r#"Aadhaar("XXXX XXXX 0124")"#);
+    }
+
+    #[test]
+    fn output_never_contains_first_8_digits() {
+        let a = Aadhaar::parse("234567890124").unwrap();
+        let first8 = &a.expose()[..8];
+        for out in [
+            format!("{a}"),
+            format!("{a:?}"),
+            format!("{a:#?}"),
+            format!("{a:>20}"),
+        ] {
+            assert!(!out.contains(first8), "{out:?}");
+            // Not even a single leading digit leaks.
+            assert!(!out.contains("2345"), "{out:?}");
+        }
     }
 }
