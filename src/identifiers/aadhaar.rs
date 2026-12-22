@@ -100,7 +100,6 @@ impl Aadhaar {
     }
 }
 
-
 /// Same as [`Aadhaar::parse`] (strict), so `"234567890124".parse::<Aadhaar>()` works.
 impl FromStr for Aadhaar {
     type Err = Error;
@@ -118,8 +117,6 @@ impl TryFrom<&str> for Aadhaar {
         Self::parse(s)
     }
 }
-
-
 
 #[cfg(test)]
 mod tests {
