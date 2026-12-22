@@ -98,6 +98,33 @@ impl Aadhaar {
         let cleaned = core::str::from_utf8(&buf).expect("normalize outputs ASCII");
         Self::parse(cleaned)
     }
+
+    /// Returns all 12 digits, e.g. `"234567890124"`.
+    ///
+    /// The full number is sensitive. This is named `expose` rather than
+    /// `as_str` so that reading it is always a deliberate choice: don't log it.
+    ///
+    /// ```
+    /// use bharat::Aadhaar;
+    ///
+    /// let a = Aadhaar::parse("234567890124").unwrap();
+    /// assert_eq!(a.expose(), "234567890124");
+    /// ```
+    pub fn expose(&self) -> &str {
+        core::str::from_utf8(&self.0).expect("Aadhaar holds only ASCII digits")
+    }
+
+    /// Returns the last 4 digits, e.g. `"0124"`. Safe to show to the user.
+    ///
+    /// ```
+    /// use bharat::Aadhaar;
+    ///
+    /// let a = Aadhaar::parse("234567890124").unwrap();
+    /// assert_eq!(a.last4(), "0124");
+    /// ```
+    pub fn last4(&self) -> &str {
+        &self.expose()[8..]
+    }
 }
 
 /// Same as [`Aadhaar::parse`] (strict), so `"234567890124".parse::<Aadhaar>()` works.
