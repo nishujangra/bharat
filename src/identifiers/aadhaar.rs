@@ -1,4 +1,4 @@
-use core::str::FromStr;
+use core::{fmt, str::FromStr};
 
 use crate::{Error, checksum::verhoeff, normalize::normalize};
 
@@ -142,6 +142,17 @@ impl TryFrom<&str> for Aadhaar {
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         Self::parse(s)
+    }
+}
+
+/// Prints the number masked, e.g. `XXXX XXXX 0124`, so it is safe to log.
+/// Use [`Aadhaar::expose`] for the full number.
+impl fmt::Display for Aadhaar {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut buf = *b"XXXX XXXX 0000";
+        buf[10..].copy_from_slice(self.last4().as_bytes());
+        // `pad` (not `write!`) so width and alignment work, like `Pan`.
+        f.pad(core::str::from_utf8(&buf).expect("mask is ASCII"))
     }
 }
 
